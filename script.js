@@ -6,7 +6,11 @@ import {
 } from "./utils/storageHandler.js";
 import { handleCount } from "./utils/utils.js";
 
-// Dragging behaviour
+/* ============================= */
+/* DOM ELEMENTS */
+/* ============================= */
+
+const board = document.getElementById("board");
 
 const todo = document.getElementById("todo");
 const inProgress = document.getElementById("in-progress");
@@ -16,7 +20,18 @@ const todotasks = document.getElementById("todotasks");
 const pgtasks = document.getElementById("pgtasks");
 const donetasks = document.getElementById("donetasks");
 
-let draggableElement = null;
+const toggle = document.getElementById("toggle");
+const model = document.getElementById("model");
+const taskForm = document.getElementById("taskForm");
+const cancelTask = document.getElementById("cancel-task");
+
+const editModel = document.getElementById("editModel");
+const editForm = document.getElementById("editForm");
+const cancelTask1 = document.getElementById("cancel-task1");
+
+/* ============================= */
+/* RENDER TASKS */
+/* ============================= */
 
 function renderTask() {
   todotasks.innerHTML = "";
@@ -28,7 +43,7 @@ function renderTask() {
   taskList.forEach((task) => {
     const div = document.createElement("div");
     div.setAttribute("draggable", true);
-    div.setAttribute("data-id", task?.taskId);
+    div.setAttribute("data-id", task.taskId);
 
     div.classList.add(
       "task",
@@ -36,45 +51,44 @@ function renderTask() {
       "bg-white",
       "shadow-sm",
       "rounded-md",
-      "p-3",
+      "p-3"
     );
 
-    div.innerHTML = ` <h1 class="font-semibold">${task.title}</h1>
-              <p class="text-zinc-600">${task.desc}</p>
-              <div class="flex gap-2 mt-2">
-                <button
-                  class="text-blue-500 text-[15px] cursor-pointer"
-                  type="button"
-                >
-                  Edit
-                </button>
-                <button
-                  class="text-red-500 text-[15px] cursor-pointer"
-                  type="button"
-                >
-                  Delete
-                </button>
-              </div>`;
+    div.innerHTML = `
+      <h1 class="font-semibold">${task.title}</h1>
+      <p class="text-zinc-600">${task.desc}</p>
+      <div class="flex gap-2 mt-2">
+        <button class="edit-btn text-blue-500 text-[15px]" type="button">
+          Edit
+        </button>
+        <button class="delete-btn text-red-500 text-[15px]" type="button">
+          Delete
+        </button>
+      </div>
+    `;
 
-    if (task.status === "toDo") {
-      todotasks.appendChild(div);
-    }
-    if (task.status === "inProgress") {
-      pgtasks.appendChild(div);
-    }
-
-    if (task.status === "done") {
-      donetasks.appendChild(div);
-    }
-    handleCount(todo, inProgress, done);
+    if (task.status === "toDo") todotasks.appendChild(div);
+    if (task.status === "inProgress") pgtasks.appendChild(div);
+    if (task.status === "done") donetasks.appendChild(div);
   });
+
+  handleCount(todo, inProgress, done);
 }
 
 renderTask();
 
+/* ============================= */
+/* DRAG & DROP */
+/* ============================= */
+
+let draggableElement = null;
+
 [todo, inProgress, done].forEach((column) => {
   column.addEventListener("dragstart", (e) => {
-    draggableElement = e.target;
+    const task = e.target.closest(".task");
+    if (!task) return;
+
+    draggableElement = task;
     draggableElement.classList.add("dragging");
   });
 
@@ -83,141 +97,129 @@ renderTask();
     column.classList.add("drag-over");
   });
 
-  column.addEventListener("dragend", (e) => {
-    handleCount(todo, inProgress, done);
-    draggableElement.classList.remove("dragging");
-  });
-
-  column.addEventListener("dragleave", (e) => {
+  column.addEventListener("dragleave", () => {
     column.classList.remove("drag-over");
   });
+
+  column.addEventListener("dragend", () => {
+    if (draggableElement) {
+      draggableElement.classList.remove("dragging");
+    }
+    handleCount(todo, inProgress, done);
+  });
 });
 
-// Drop Columns Code
-todo.addEventListener("drop", (e) => {
-  e.preventDefault();
-  const taskId = Number(draggableElement.getAttribute("data-id"));
+/* ============================= */
+/* DROP LOGIC */
+/* ============================= */
 
-  const taskList = getTasks();
-  const task = taskList.find((tasks) => tasks.taskId === taskId);
+function handleDrop(columnElement, status, container) {
+  columnElement.addEventListener("drop", (e) => {
+    e.preventDefault();
+    if (!draggableElement) return;
 
-  task.status = "toDo";
+    const taskId = Number(draggableElement.getAttribute("data-id"));
+    const taskList = getTasks();
+    const task = taskList.find((t) => t.taskId === taskId);
 
-  localStorage.setItem("tasks", JSON.stringify(taskList));
+    task.status = status;
+    localStorage.setItem("tasks", JSON.stringify(taskList));
 
-  draggableElement.classList.add("drop-success");
-  setTimeout(() => {
-    draggableElement.classList.remove("drop-success");
-  }, 1000);
-  todo.classList.remove("drag-over");
-  todotasks.appendChild(draggableElement);
-});
+    container.appendChild(draggableElement);
 
-inProgress.addEventListener("drop", (e) => {
-  e.preventDefault();
+    draggableElement.classList.add("drop-success");
+    setTimeout(() => {
+      draggableElement.classList.remove("drop-success");
+    }, 500);
 
-  const taskId = Number(draggableElement.getAttribute("data-id"));
-  const taskList = getTasks();
-  taskList.find((tasks) => tasks.taskId === taskId).status = "inProgress";
+    columnElement.classList.remove("drag-over");
 
-  localStorage.setItem("tasks", JSON.stringify(taskList));
+    handleCount(todo, inProgress, done);
+  });
+}
 
-  draggableElement.classList.add("drop-success");
-  setTimeout(() => {
-    draggableElement.classList.remove("drop-success");
-  }, 1000);
-  inProgress.classList.remove("drag-over");
-  pgtasks.appendChild(draggableElement);
-});
+handleDrop(todo, "toDo", todotasks);
+handleDrop(inProgress, "inProgress", pgtasks);
+handleDrop(done, "done", donetasks);
 
-done.addEventListener("drop", (e) => {
-  e.preventDefault();
-  const taskId = Number(draggableElement.getAttribute("data-id"));
-
-  const taskList = getTasks();
-  const task = taskList.find((tasks) => tasks.taskId === taskId);
-
-  task.status = "done";
-
-  localStorage.setItem("tasks", JSON.stringify(taskList));
-
-  draggableElement.classList.add("drop-success");
-  setTimeout(() => {
-    draggableElement.classList.remove("drop-success");
-  }, 1000);
-  done.classList.remove("drag-over");
-  donetasks.appendChild(draggableElement);
-});
-
-const toggle = document.getElementById("toggle");
-const cancelTask = document.getElementById("cancel-task");
-
-const model = document.getElementById("model");
-const taskForm = document.getElementById("taskForm");
+/* ============================= */
+/* ADD TASK MODAL */
+/* ============================= */
 
 toggle.addEventListener("click", () => {
-  model.classList.toggle("hidden");
+  model.classList.remove("hidden");
 });
 
 cancelTask.addEventListener("click", () => {
-  model.classList.toggle("hidden");
+  model.classList.add("hidden");
 });
 
 taskForm.addEventListener("submit", (e) => {
   e.preventDefault();
+
   const formData = new FormData(taskForm);
-  let obj = {};
+  const title = formData.get("title");
+  const desc = formData.get("desc");
 
-  for (let [key, value] of formData.entries()) {
-    obj[key] = value;
-  }
+  createTask(title, desc);
 
-  model.classList.toggle("hidden");
-
-  JSON.parse(createTask(obj.title, obj.desc));
+  taskForm.reset();
+  model.classList.add("hidden");
   renderTask();
 });
 
-const cancelTask1 = document.getElementById("cancel-task1");
+/* ============================= */
+/* DELETE + EDIT (EVENT DELEGATION) */
+/* ============================= */
 
-const editModel = document.getElementById("editModel");
-const editForm = document.getElementById("editForm");
+let currentEditId = null;
 
 board.addEventListener("click", (e) => {
-  const taskId = Number(
-    e.target.parentElement.parentElement.getAttribute("data-id"),
-  );
+  const taskDiv = e.target.closest(".task");
+  if (!taskDiv) return;
 
-  if (e.target.innerText === "Delete") {
+  const taskId = Number(taskDiv.getAttribute("data-id"));
+
+  // DELETE
+  if (e.target.classList.contains("delete-btn")) {
     handleDelete(taskId);
     renderTask();
   }
 
-  if (e.target.innerText === "Edit") {
-    editModel.classList.toggle("hidden");
+  // EDIT OPEN
+  if (e.target.classList.contains("edit-btn")) {
+    currentEditId = taskId;
 
-    editForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const formData = new FormData(editForm);
-      let obj = {};
+    const tasks = getTasks();
+    const task = tasks.find((t) => t.taskId === taskId);
 
-      for (let [key, value] of formData.entries()) {
-        obj[key] = value;
-      }
-      handleEdit(taskId, obj);
-      editModel.classList.toggle("hidden");
+    editForm.title.value = task.title;
+    editForm.desc.value = task.desc;
 
-      renderTask();
-    });
+    editModel.classList.remove("hidden");
   }
 });
 
-window.handleDelete = handleDelete;
+/* ============================= */
+/* EDIT SUBMIT */
+/* ============================= */
 
-toggle.addEventListener("click", () => {
-  editModel.classList.toggle("hidden");
+editForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+
+  const formData = new FormData(editForm);
+  const updatedData = {
+    title: formData.get("title"),
+    desc: formData.get("desc"),
+  };
+
+  handleEdit(currentEditId, updatedData);
+
+  editForm.reset();
+  editModel.classList.add("hidden");
+  renderTask();
 });
 
 cancelTask1.addEventListener("click", () => {
-  editModel.classList.toggle("hidden");
+  editModel.classList.add("hidden");
 });
