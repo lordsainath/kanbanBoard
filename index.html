@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kanban Project</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .dragging {
+        border: 2px dotted blue;
+      }
+
+      .drag-over {
+        border: 2px dashed slategrey;
+      }
+
+      .drop-success {
+        border: 2px dashed yellowgreen;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="script.js" type="module" defer></script>
+    <!-- <script src="./utils/storageHandler.js"></script> -->
+  </head>
+  <body class="bg-white w-screen h-screen">
+    <main class="px-10 py-4">
+      <!-- Heading  -->
+      <header class="flex justify-between items-center">
+        <div>
+          <h1 class="font-semibold text-3xl">Kanban Board</h1>
+          <p class="font-semibold text-zinc-600">
+            Drag and drop tasks to organize your work
+          </p>
+        </div>
+        <button
+          id="toggle"
+          class="bg-[#f9fafb] p-2 shadow-md rounded-md cursor-pointer"
+        >
+          Add New Task
+        </button>
+      </header>
+
+      <!-- Tasks -->
+      <section
+        id="board"
+        class="flex justify-between w-full items-start gap-5 mt-10"
+      >
+        <!-- To do column -->
+        <div
+          class="task-column w-1/3 min-h-50 bg-[#f9fafb] p-5 rounded-md border border-[#99a1af] shadow-sm"
+          id="todo"
+        >
+          <div class="heading flex justify-between">
+            <div class="left font-semibold">To Do</div>
+            <div class="right text-zinc-500">Count (0)</div>
+          </div>
+
+          <div id="todotasks" class="tasks mt-3 flex gap-2 flex-col"></div>
+        </div>
+
+        <!-- In Progress Column -->
+        <div
+          class="task-column w-1/3 min-h-50 bg-[#f9fafb] p-5 rounded-md border border-[#99a1af] shadow-sm"
+          id="in-progress"
+        >
+          <div class="heading flex justify-between">
+            <div class="left font-semibold">In Progress</div>
+            <div class="right text-zinc-500">Count (0)</div>
+          </div>
+
+          <div id="pgtasks" class="tasks mt-3 flex gap-2 flex-col"></div>
+        </div>
+
+        <!-- Done Column -->
+        <div
+          class="task-column w-1/3 min-h-50 bg-[#f9fafb] p-5 rounded-md border border-[#99a1af] shadow-sm"
+          id="done"
+        >
+          <div class="heading flex justify-between">
+            <div class="left font-semibold">Done</div>
+            <div class="right text-zinc-500">Count (0)</div>
+          </div>
+          <div id="donetasks" class="tasks mt-3 flex gap-2 flex-col"></div>
+        </div>
+      </section>
+    </main>
+
+    <div
+      id="model"
+      class="model hidden add-new-task bg-black/80 w-full h-full fixed top-0 left-0 flex justify-center items-center"
+    >
+      <div class="bg-white rounded-md flex flex-col w-1/3 p-5 gap-5">
+        <h1 class="font-semibold text-xl">Add a new task</h1>
+        <form id="taskForm" class="flex flex-col gap-5">
+          <input
+            type="text"
+            placeholder="Task Title"
+            class="placeholder-[#99a1af] bg-[#030712] px-5 py-2 rounded-md text-white"
+            name="title"
+            id=""
+          />
+          <input
+            type="text"
+            placeholder="Add a description"
+            class="placeholder-[#99a1af] bg-[#030712] px-5 py-2 rounded-md text-white"
+            name="desc"
+            id=""
+          />
+          <div class="w-full flex justify-around">
+            <button
+              type="button"
+              id="cancel-task"
+              class="cursor-pointer text-red-500 bg-zinc-100 px-5 py-2 w-fit rounded-md"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="add-task"
+              class="cursor-pointer bg-blue-400 px-5 py-2 rounded-md w-fit"
+            >
+              Submit
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="editModel"
+      class="model hidden add-new-task bg-black/80 w-full h-full fixed top-0 left-0 flex justify-center items-center"
+    >
+      <div class="bg-white rounded-md flex flex-col w-1/3 p-5 gap-5">
+        <h1 class="font-semibold text-xl">Edit task</h1>
+        <form id="editForm" class="flex flex-col gap-5">
+          <input
+            type="text"
+            placeholder="Task Title"
+            class="placeholder-[#99a1af] bg-[#030712] px-5 py-2 rounded-md text-white"
+            name="title"
+          />
+          <input
+            type="text"
+            placeholder="Add a description"
+            class="placeholder-[#99a1af] bg-[#030712] px-5 py-2 rounded-md text-white"
+            name="desc"
+          />
+          <div class="w-full flex justify-around">
+            <button
+              type="button"
+              id="cancel-task1"
+              class="cursor-pointer text-red-500 bg-zinc-100 px-5 py-2 w-fit rounded-md"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              id="add-task1"
+              class="cursor-pointer bg-blue-400 px-5 py-2 rounded-md w-fit"
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </body>
+</html>
